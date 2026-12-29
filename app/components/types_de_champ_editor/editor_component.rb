@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 class TypesDeChampEditor::EditorComponent < ApplicationComponent
+  # A collapsed editor shows a row per public field and loads its card on
+  # demand: the cards of a few hundred fields weigh megabytes, while one field
+  # is edited at a time. Private annotations keep their cards.
+  def self.collapsed?(revision)
+    revision.procedure.feature_enabled?(:collapsed_fields_editor)
+  end
+
   def initialize(revision:, is_annotation: false)
     @revision = revision
     @is_annotation = is_annotation
@@ -10,6 +17,21 @@ class TypesDeChampEditor::EditorComponent < ApplicationComponent
 
   def annotations?
     @is_annotation
+  end
+
+  def collapsed?
+    !annotations? && self.class.collapsed?(@revision)
+  end
+
+  # none open on the page: each card opens on demand
+  def open_cards
+    TypesDeChampEditor::OpenCards.none if collapsed?
+  end
+
+  def html_data
+    return { turbo: 'true' } unless collapsed?
+
+    { turbo: 'true', controller: 'collapsed-fields-editor' }
   end
 
   def type_de_champs

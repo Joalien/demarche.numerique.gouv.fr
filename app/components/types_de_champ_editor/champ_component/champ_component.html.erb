@@ -504,7 +504,7 @@
   <% if type_de_champ.repetition? %>
     <div class="flex justify-start section fr-ml-1w">
       <div class="editor-block flex-grow cell">
-        <%= render TypesDeChampEditor::BlockComponent.new(block: type_de_champ, type_de_champs: type_de_champ.flat_children) %>
+        <%= render TypesDeChampEditor::BlockComponent.new(block: type_de_champ, type_de_champs: type_de_champ.flat_children, open_cards: @open_cards) %>
 
         <div
           class="type-de-champ-add-button <%= class_names(hidden: type_de_champ.children.any?) %>"
@@ -537,6 +537,10 @@
         <%= button_to type_de_champ_path, class: 'fr-btn fr-btn--tertiary-no-outline fr-icon-delete-line', title: t(".delete_title"), method: :delete, form: { data: { turbo_confirm: } } do %>
           <span class="fr-sr-only"><%= t(".delete_label") %></span>
         <% end %>
+      <% end %>
+
+      <% if collapsible? %>
+        <%= render TypesDeChampEditor::CollapseButtonComponent.new(type_de_champ:) %>
       <% end %>
     </div>
   </div>

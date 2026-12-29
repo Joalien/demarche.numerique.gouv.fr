@@ -1,0 +1,2 @@
+<%# forced: collapsed_fields_editor_controller.ts lets this row become a card %>
+<%= turbo_stream_action_tag :replace, target: dom_id(@component.type_de_champ, :type_de_champ_editor), template: render(@component), data: { turbo_force: :server } %>

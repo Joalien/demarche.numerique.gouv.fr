@@ -10,6 +10,9 @@ const {
 } = getConfig();
 
 const AUTOSAVE_DEBOUNCE_DELAY = debounce_delay;
+const SUBMISSION_POLL_DELAY = 100;
+
+type FlushEvent = CustomEvent<{ saves: Promise<void>[] }>;
 
 export class TypeDeChampEditorController extends ApplicationController {
   static values = {
@@ -26,11 +29,22 @@ export class TypeDeChampEditorController extends ApplicationController {
   #dirtyForms: Set<HTMLFormElement> = new Set();
   #queuedForms: Map<HTMLFormElement, AbortController> = new Map();
   #inFlightForms: Map<HTMLFormElement, AbortController> = new Map();
+  #submissions: Set<HTMLFormElement> = new Set();
 
   connect() {
     this.#latestPromise = Promise.resolve();
     this.on('change', (event) => this.onChange(event));
     this.on('input', (event) => this.onInput(event));
+    this.on('turbo:submit-start', (event) =>
+      this.#submissions.add(event.target as HTMLFormElement)
+    );
+    this.on('turbo:submit-end', (event) =>
+      this.#submissions.delete(event.target as HTMLFormElement)
+    );
+    // dispatched on the card, or on what it holds, to wait for its saves
+    this.on('type-de-champ-editor:flush', (event: FlushEvent) =>
+      event.detail.saves.push(this.flush())
+    );
   }
 
   disconnect() {
@@ -44,6 +58,7 @@ export class TypeDeChampEditorController extends ApplicationController {
       controller.abort();
     }
     this.#inFlightForms.clear();
+    this.#submissions.clear();
   }
 
   onMoveButtonClick(event: ActionEvent) {
@@ -94,6 +109,26 @@ export class TypeDeChampEditorController extends ApplicationController {
     this.requestSubmitForm(form);
   }
 
+  // Resolves once what was typed or chosen in the card is saved, responses
+  // included: the forms Turbo submits from it (condition, position, removal)
+  // first, then the saves, the one an input is waiting for sent at once.
+  private async flush(): Promise<void> {
+    while ([...this.#submissions].some((form) => form.isConnected)) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, SUBMISSION_POLL_DELAY)
+      );
+    }
+    if (this.#dirtyForms.size > 0) {
+      this.cancelDebounce(this.save);
+      this.save();
+    }
+    let saves: Promise<void>;
+    do {
+      saves = this.#latestPromise;
+      await saves;
+    } while (saves != this.#latestPromise);
+  }
+
   private requestSubmitForm(form?: HTMLFormElement | null) {
     if (form) {
       this.submitForm(form);
@@ -129,9 +164,14 @@ export class TypeDeChampEditorController extends ApplicationController {
       }
       this.#inFlightForms.set(form, controller);
 
+      // lets the editor around the card add its headers
+      const headers = new Headers();
+      this.dispatch('before-fetch-request', { detail: { headers } });
+
       return httpRequest(form.action, {
         method: form.getAttribute('method') ?? '',
         body: new FormData(form),
+        headers,
         signal: controller.signal
       })
         .turbo()

@@ -34,6 +34,7 @@ features = [
   :ami_notifications,
   :brevo_api_delivery,
   :champ_matching,
+  :collapsed_fields_editor,
   :dossier_vide_weasyprint,
   :webhooks_api,
   :s3_storage,

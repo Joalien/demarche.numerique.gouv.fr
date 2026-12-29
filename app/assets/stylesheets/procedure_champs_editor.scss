@@ -102,6 +102,46 @@
         font-weight: initial;
       }
     }
+
+    // a field of a collapsed editor closed into a row (FieldRowComponent)
+    &.type-de-champ-row {
+      margin-bottom: 0;
+
+      > .type-de-champ-container {
+        padding-top: 0;
+        margin-bottom: 0.5 * $default-spacer;
+
+        > .head {
+          column-gap: $default-spacer;
+          padding: 0.5 * $default-spacer $default-spacer;
+
+          > .libelle {
+            // without contain, the longest label, which does not wrap, widens the whole editor
+            flex: 1 1 0;
+            min-width: 0;
+            contain: inline-size;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+
+        > .editor-block {
+          list-style: none;
+          margin: 0;
+          padding: 0 $default-spacer 0.5 * $default-spacer 3 * $default-spacer;
+        }
+      }
+
+      &.type-header-section > .type-de-champ-container > .head > .libelle {
+        font-weight: bold;
+      }
+    }
+
+    // a card collapsing into its row, inert until it comes (collapsed_fields_editor_controller.ts)
+    &[inert] > .type-de-champ-container {
+      opacity: 0.6;
+    }
   }
   .fill-duration {
     align-self: center;

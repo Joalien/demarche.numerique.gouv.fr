@@ -5,9 +5,28 @@ module Administrateurs
     include ActiveSupport::NumberHelper
     include CsvParsingConcern
 
+    # the cards open in a collapsed editor (collapsed_fields_editor_controller.ts)
+    OPEN_CARDS_HEADER = 'X-Open-Cards'
+
     before_action :retrieve_procedure
 
     include SimpliscoreConcern
+
+    # in a collapsed editor (TypesDeChampEditor::EditorComponent.collapsed?),
+    # the card replacing the row of a field, and the row replacing its card
+    def card
+      type_de_champ = draft.type_de_champ(params[:stable_id])
+      return head :not_found if type_de_champ.nil?
+
+      @component = champ_component_from(type_de_champ, focused: true)
+    end
+
+    def row
+      type_de_champ = draft.type_de_champ(params[:stable_id])
+      return head :not_found if type_de_champ.nil?
+
+      @component = field_row_from(type_de_champ, focused: true)
+    end
 
     def create
       type_de_champ = draft.add_type_de_champ(type_de_champ_create_params)
@@ -224,11 +243,46 @@ module Administrateurs
       champ_components_from([type_de_champ], focused:, errors:).first
     end
 
-    # a repetition shows the files of what it holds
+    # A collapsed editor gets back as rows the fields it shows as rows. A
+    # repetition shows the files of what it holds, a row none.
     def champ_components_from(type_de_champs, focused: false, errors: '')
-      TypeDeChamp.preload_attachments(type_de_champs.flat_map { [it, *it.flat_children] })
+      components = type_de_champs.map do
+        open_cards = open_cards_for(it)
 
-      type_de_champs.map { TypesDeChampEditor::NodeComponent.new(type_de_champ: it, focused:, errors:) }
+        if !focused && open_cards&.row?(it)
+          field_row_from(it)
+        else
+          TypesDeChampEditor::NodeComponent.new(type_de_champ: it, focused:, errors:, open_cards:)
+        end
+      end
+
+      cards = components.grep(TypesDeChampEditor::NodeComponent).map(&:type_de_champ)
+      TypeDeChamp.preload_attachments(cards.flat_map { [it, *it.flat_children] })
+
+      components
+    end
+
+    # what a repetition holds opens only within its card
+    def field_row_from(type_de_champ, focused: false)
+      openable = !type_de_champ.in_repetition? || open_cards_for(type_de_champ)&.include?(type_de_champ.enclosing_repetition)
+
+      TypesDeChampEditor::FieldRowComponent.new(type_de_champ:, openable:, focused:)
+    end
+
+    # The public fields a collapsed editor shows as cards, nil in an editor of
+    # cards only. A request that does not name them finds them all open, like
+    # the one attaching an uploaded file.
+    def open_cards
+      return @open_cards if defined?(@open_cards)
+
+      @open_cards = if TypesDeChampEditor::EditorComponent.collapsed?(draft)
+        stable_ids = request.headers[OPEN_CARDS_HEADER]&.split(',')&.filter_map { Integer(it, exception: false) }
+        TypesDeChampEditor::OpenCards.new(stable_ids)
+      end
+    end
+
+    def open_cards_for(type_de_champ)
+      open_cards if type_de_champ.public?
     end
 
     def type_de_champ_create_params

@@ -290,6 +290,34 @@ describe TypesDeChampEditor::ChampComponent, type: :component do
         expect(page).to have_css("select##{ActionView::RecordIdentifier.dom_id(type_de_champ, :move_and_morph)}")
       end
     end
+
+    describe 'collapse button' do
+      let(:procedure) { create(:procedure, public_type_de_champs: [{ type: :repetition, libelle: 'Enfants', children: [{ type: :text, libelle: 'Prénom' }, { type: :text, libelle: 'Nom' }] }]) }
+      let(:type_de_champ) { procedure.draft_revision.public_root_type_de_champs.first }
+      let(:first_name) { type_de_champ.children.first }
+      let(:component) { described_class.new(type_de_champ:, open_cards:) }
+
+      context 'in a collapsed editor' do
+        let(:open_cards) { TypesDeChampEditor::OpenCards.new([first_name.stable_id]) }
+
+        it 'collapses the card, and shows the closed fields it holds as rows' do
+          row_path = Rails.application.routes.url_helpers.row_admin_procedure_type_de_champ_path(procedure, type_de_champ.stable_id)
+          expect(page).to have_css(".footer .right button[aria-expanded='true'][data-collapsed-fields-editor-url-param='#{row_path}']", text: 'Replier le champ « Enfants »')
+          expect(page).to have_css('li.type-de-champ-row', count: 1, text: 'Nom')
+          expect(page).to have_css('li.type-de-champ:not(.type-de-champ-row) input[value="Prénom"]')
+          expect(page).to have_button('Replier le champ « Prénom »')
+        end
+      end
+
+      context 'in an editor of cards' do
+        let(:open_cards) { nil }
+
+        it 'shows no collapse button and no row' do
+          expect(page).not_to have_button('Replier')
+          expect(page).not_to have_css('li.type-de-champ-row')
+        end
+      end
+    end
   end
 
   describe 'piece_justificative field' do

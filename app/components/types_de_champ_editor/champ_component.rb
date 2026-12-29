@@ -6,10 +6,13 @@ class TypesDeChampEditor::ChampComponent < ApplicationComponent
   attr_reader :type_de_champ
 
   # a type de champ of the draft, laid out: it knows what it sits with
-  def initialize(type_de_champ:, focused: false, errors: '')
+  # open_cards: in a collapsed editor, the fields shown as cards (OpenCards):
+  # the card collapses back into its row, and so do the fields it holds
+  def initialize(type_de_champ:, focused: false, errors: '', open_cards: nil)
     @type_de_champ = type_de_champ
     @focused = focused
     @errors = errors
+    @open_cards = open_cards
   end
 
   private
@@ -49,6 +52,10 @@ class TypesDeChampEditor::ChampComponent < ApplicationComponent
 
   def type_de_champ_path
     admin_procedure_type_de_champ_path(procedure, type_de_champ.stable_id)
+  end
+
+  def collapsible?
+    !@open_cards.nil?
   end
 
   def form_options

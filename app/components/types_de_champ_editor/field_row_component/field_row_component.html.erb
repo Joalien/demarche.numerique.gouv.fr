@@ -1,0 +1,29 @@
+<%= tag.li(**html_options) do %>
+  <div class="type-de-champ-container" id="<%= dom_id(type_de_champ, :editor_error) %>">
+    <div class="flex align-center head">
+      <div class="position flex align-center"><%= index + 1 %></div>
+      <div class="libelle"><%= libelle %></div>
+      <span class="fr-badge fr-badge--sm fr-badge--no-icon"><%= type_label %></span>
+      <% if type_de_champ.mandatory? %>
+        <span class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--warning"><%= t(".mandatory") %></span>
+      <% end %>
+      <% if type_de_champ.condition.present? %>
+        <span class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--info"><%= t(".conditional") %></span>
+      <% end %>
+      <% if @openable %>
+        <%= tag.button(**open_button_options) do %>
+          <%= t(".open") %>
+          <span class="fr-sr-only"><%= t(".open_field", libelle:) %></span>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if children.any? %>
+      <ul class="editor-block">
+        <% children.each_with_index do |child, index| %>
+          <%= render TypesDeChampEditor::FieldRowComponent.new(type_de_champ: child, index:, openable: false) %>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+<% end %>

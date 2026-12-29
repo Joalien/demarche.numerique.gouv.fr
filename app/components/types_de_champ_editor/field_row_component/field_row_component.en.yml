@@ -1,0 +1,6 @@
+---
+en:
+  mandatory: Required
+  conditional: Conditional
+  open: Edit
+  open_field: the field ‘%{libelle}’

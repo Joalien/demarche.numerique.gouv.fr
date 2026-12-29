@@ -962,6 +962,136 @@ describe Administrateurs::TypesDeChampController, type: :controller do
     end
   end
 
+  describe 'in a collapsed editor' do
+    render_views
+
+    let_it_be(:procedure, refind: true) do
+      create(:procedure,
+             public_type_de_champs: [
+               { type: :text, libelle: 'l1', stable_id: 11 },
+               { type: :piece_justificative, libelle: 'l2', stable_id: 12 },
+               { type: :repetition, libelle: 'l3', stable_id: 13, children: [{ type: :text, libelle: 'l3.1', stable_id: 14 }, { type: :text, libelle: 'l3.2', stable_id: 15 }] },
+             ],
+             private_type_de_champs: [{ type: :text, libelle: 'annotation', stable_id: 21 }])
+    end
+    let(:open_cards) { '' }
+
+    def rows = assigns(:morphed).grep(TypesDeChampEditor::FieldRowComponent).map { it.type_de_champ.libelle }
+    def cards = assigns(:morphed).grep(TypesDeChampEditor::NodeComponent).map { it.type_de_champ.libelle }
+
+    before do
+      Flipper.enable(:collapsed_fields_editor, procedure)
+      request.headers['X-Open-Cards'] = open_cards unless open_cards.nil?
+    end
+
+    describe '#card' do
+      subject { get :card, params: { procedure_id: procedure.id, stable_id: }, format: :turbo_stream }
+
+      let(:stable_id) { 13 }
+
+      it 'replaces the row with the card, collapsible, what it holds as rows' do
+        is_expected.to have_http_status(:ok)
+        expect(assigns(:component)).to be_a(TypesDeChampEditor::NodeComponent)
+        expect(response.body).to have_css('turbo-stream[action="replace"][target="type_de_champ_editor_type_de_champ_13"][data-turbo-force="server"]')
+        expect(response.body).to include('le champ « l3 »', 'le champ « l3.1 »', 'type-de-champ-row')
+      end
+
+      context 'of a field removed since' do
+        let(:stable_id) { 99 }
+
+        it { is_expected.to have_http_status(:not_found) }
+      end
+
+      context 'of the procedure of another administrateur' do
+        subject { get :card, params: { procedure_id: create(:procedure).id, stable_id: }, format: :turbo_stream }
+
+        it { is_expected.to have_http_status(:not_found) }
+      end
+    end
+
+    describe '#row' do
+      subject { get :row, params: { procedure_id: procedure.id, stable_id: 11 }, format: :turbo_stream }
+
+      it 'replaces the card with the row, which takes the focus back' do
+        is_expected.to have_http_status(:ok)
+        expect(assigns(:component)).to be_a(TypesDeChampEditor::FieldRowComponent)
+        expect(response.body).to have_css('turbo-stream[action="replace"][target="type_de_champ_editor_type_de_champ_11"][data-turbo-force="server"]')
+        expect(response.body).to include('data-collapsed-fields-editor-target="returnFocus"')
+      end
+    end
+
+    describe '#update' do
+      subject { patch :update, params: { procedure_id: procedure.id, stable_id:, type_de_champ: { libelle: 'updated' } }, format: :turbo_stream }
+
+      let(:stable_id) { 11 }
+      let(:open_cards) { '11' }
+
+      it 'renders as cards only the open ones' do
+        is_expected.to have_http_status(:ok)
+        expect(cards).to eq(['updated'])
+        expect(rows).to eq(['l2', 'l3'])
+      end
+
+      it 'loads the files of the cards only' do
+        allow(TypeDeChamp).to receive(:preload_attachments).and_call_original
+
+        subject
+
+        expect(TypeDeChamp).to have_received(:preload_attachments).with([an_object_having_attributes(stable_id: 11)])
+        expect(TypeDeChamp).not_to have_received(:preload_attachments).with(array_including(an_object_having_attributes(stable_id: 12)))
+      end
+
+      context 'within an open repetition' do
+        let(:stable_id) { 14 }
+        let(:open_cards) { '13,14' }
+
+        it 'renders what it holds as rows that open' do
+          is_expected.to have_http_status(:ok)
+          expect(cards).to eq(['updated'])
+          expect(rows).to eq(['l3.2'])
+          expect(response.body).to include('le champ « l3.2 »')
+        end
+      end
+
+      context 'from a request not naming the open cards, like the attachment of an upload' do
+        let(:open_cards) { nil }
+
+        it 'renders them all as cards' do
+          is_expected.to have_http_status(:ok)
+          expect(cards).to eq(['updated', 'l2', 'l3'])
+        end
+      end
+
+      context 'of a private annotation' do
+        let(:stable_id) { 21 }
+
+        it 'keeps its card' do
+          is_expected.to have_http_status(:ok)
+          expect(cards).to eq(['updated'])
+        end
+      end
+    end
+
+    describe '#create' do
+      subject { post :create, params: { procedure_id: procedure.id, type_de_champ: { type_champ: 'text', libelle: 'l1.5', after_stable_id: 11 } }, format: :turbo_stream }
+
+      it 'opens the card of the new field, and renders the closed ones following it as rows' do
+        is_expected.to have_http_status(:ok)
+        expect(assigns(:created)).to be_a(TypesDeChampEditor::NodeComponent)
+        expect(rows).to eq(['l2', 'l3'])
+      end
+    end
+
+    describe '#destroy' do
+      subject { delete :destroy, params: { procedure_id: procedure.id, stable_id: 11 }, format: :turbo_stream }
+
+      it 'renders the closed ones following it as rows' do
+        is_expected.to have_http_status(:ok)
+        expect(rows).to eq(['l2', 'l3'])
+      end
+    end
+  end
+
   describe '#nullify_referentiel' do
     let(:procedure) { create(:procedure) }
     let!(:type_de_champ) { create(:type_de_champ_drop_down_list, procedure:, referentiel:) }

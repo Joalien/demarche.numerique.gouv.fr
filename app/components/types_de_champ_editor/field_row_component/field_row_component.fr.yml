@@ -1,0 +1,6 @@
+---
+fr:
+  mandatory: Obligatoire
+  conditional: Conditionnel
+  open: Modifier
+  open_field: le champ « %{libelle} »

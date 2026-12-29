@@ -443,6 +443,9 @@ module Administrateurs
     end
 
     def champs
+      # the rows of a collapsed editor show no file
+      return if TypesDeChampEditor::EditorComponent.collapsed?(@procedure.draft_revision)
+
       TypeDeChamp.preload_attachments(@procedure.draft_revision.public_flat_type_de_champs)
     end
 

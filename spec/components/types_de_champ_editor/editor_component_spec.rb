@@ -28,5 +28,48 @@ describe TypesDeChampEditor::EditorComponent, type: :component do
         expect(subject).not_to have_text("public")
       end
     end
+
+    context 'collapsed' do
+      let(:public_type_de_champs) do
+        [
+          { type: :text, libelle: 'Nom', mandatory: true },
+          { type: :repetition, libelle: 'Enfants', children: [{ type: :text, libelle: 'Prénom' }] },
+        ]
+      end
+
+      before { Flipper.enable(:collapsed_fields_editor, procedure) }
+
+      context 'public fields' do
+        let(:is_annotation) { false }
+
+        it 'renders a row per field, what a repetition holds included, and no card' do
+          expect(subject).to have_selector('[data-controller="collapsed-fields-editor"]')
+          expect(subject).to have_selector('li.type-de-champ-row', count: 3)
+          expect(subject).not_to have_selector('li.type-de-champ:not(.type-de-champ-row)')
+          expect(subject).to have_button('Modifier le champ « Nom »')
+          expect(subject).to have_button('Modifier le champ « Enfants »')
+          expect(subject).not_to have_button('Modifier le champ « Prénom »')
+        end
+      end
+
+      context 'private annotations' do
+        let(:is_annotation) { true }
+
+        it 'keeps the cards' do
+          expect(subject).not_to have_selector('[data-controller="collapsed-fields-editor"]')
+          expect(subject).not_to have_selector('li.type-de-champ-row')
+          expect(subject).to have_selector('li.type-de-champ input[value="private"]')
+        end
+      end
+    end
+
+    context 'not collapsed' do
+      let(:is_annotation) { false }
+
+      it 'renders cards' do
+        expect(subject).not_to have_selector('li.type-de-champ-row')
+        expect(subject).to have_selector('li.type-de-champ input[value="public"]')
+      end
+    end
   end
 end

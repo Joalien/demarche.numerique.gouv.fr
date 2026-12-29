@@ -157,6 +157,8 @@ scope module: 'administrateurs', path: 'admin', as: 'admin', defaults: { nav_bar
 
     resources :types_de_champ, only: [:create, :update, :destroy], param: :stable_id do
       member do
+        get :card
+        get :row
         patch :move_and_morph
         patch :move_up
         patch :move_down
