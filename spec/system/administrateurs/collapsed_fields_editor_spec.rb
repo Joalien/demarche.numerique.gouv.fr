@@ -25,4 +25,17 @@ describe 'As an administrateur I can edit the fields of a procedure one card at 
     expect(page).not_to have_field('Libellé du champ')
     expect(page).to have_css('li.type-de-champ-row', count: 6)
   end
+
+  scenario 'seeing on its row that a field is in error' do
+    click_button 'Modifier le champ « Nom du projet »'
+    fill_in 'Libellé du champ', with: ''
+    expect(page).to have_css('#errors-summary', text: 'Le libellé du champ en position 1 doit être rempli')
+    click_button 'Replier'
+    expect(page).not_to have_field('Libellé du champ')
+
+    within(first('li.type-de-champ-row')) do
+      expect(page).to have_css('[role="img"][aria-label="Champ en erreur"]')
+      expect(page).to have_css('[role="tooltip"]', text: 'Le libellé du champ en position 1 doit être rempli', visible: :all)
+    end
+  end
 end

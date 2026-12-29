@@ -28,10 +28,15 @@ class TypesDeChampEditor::EditorComponent < ApplicationComponent
     TypesDeChampEditor::OpenCards.none if collapsed?
   end
 
+  # a collapsed editor shows on each row whether its field is in error
   def html_data
     return { turbo: 'true' } unless collapsed?
 
-    { turbo: 'true', controller: 'collapsed-fields-editor' }
+    {
+      turbo: 'true',
+      controller: 'collapsed-fields-editor field-row-errors',
+      field_row_errors_label_value: t('.field_in_error'),
+    }
   end
 
   def type_de_champs

@@ -136,6 +136,13 @@
       &.type-header-section > .type-de-champ-container > .head > .libelle {
         font-weight: bold;
       }
+
+      // its field in error (field_row_errors_controller.ts)
+      .type-de-champ-row-error {
+        display: inline-flex;
+        align-self: center;
+        color: var(--text-default-error);
+      }
     }
 
     // a card collapsing into its row, inert until it comes (collapsed_fields_editor_controller.ts)
