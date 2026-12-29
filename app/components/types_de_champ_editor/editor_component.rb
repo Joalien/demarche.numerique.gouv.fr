@@ -1,11 +1,16 @@
 # frozen_string_literal: true
 
 class TypesDeChampEditor::EditorComponent < ApplicationComponent
+  # public fields, what repetitions hold included, beyond which the editor
+  # collapses on its own
+  MAX_FIELD_CARDS = 100
+
   # A collapsed editor shows a row per public field and loads its card on
   # demand: the cards of a few hundred fields weigh megabytes, while one field
   # is edited at a time. Private annotations keep their cards.
   def self.collapsed?(revision)
-    revision.procedure.feature_enabled?(:collapsed_fields_editor)
+    revision.procedure.feature_enabled?(:collapsed_fields_editor) ||
+      revision.public_flat_type_de_champs.size > MAX_FIELD_CARDS
   end
 
   def initialize(revision:, is_annotation: false)

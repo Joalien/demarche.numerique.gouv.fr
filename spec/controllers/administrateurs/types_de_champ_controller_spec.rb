@@ -1070,6 +1070,27 @@ describe Administrateurs::TypesDeChampController, type: :controller do
           expect(cards).to eq(['updated'])
         end
       end
+
+      context 'from a page collapsed while the procedure no longer needs it (fields removed, flag off)' do
+        before { Flipper.disable(:collapsed_fields_editor, procedure) }
+
+        it 'renders the fields as the page shows them' do
+          is_expected.to have_http_status(:ok)
+          expect(rows).to eq(['l2', 'l3'])
+        end
+      end
+
+      context 'from a page of cards' do
+        let(:open_cards) { nil }
+
+        before { Flipper.disable(:collapsed_fields_editor, procedure) }
+
+        it 'renders cards that do not collapse' do
+          is_expected.to have_http_status(:ok)
+          expect(cards).to eq(['updated', 'l2', 'l3'])
+          expect(response.body).not_to include('collapsed-fields-editor#collapse')
+        end
+      end
     end
 
     describe '#create' do

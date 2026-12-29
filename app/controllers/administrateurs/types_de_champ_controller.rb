@@ -270,14 +270,17 @@ module Administrateurs
     end
 
     # The public fields a collapsed editor shows as cards, nil in an editor of
-    # cards only. A request that does not name them finds them all open, like
-    # the one attaching an uploaded file.
+    # cards only. The page that names them is collapsed, whatever the number of
+    # its fields since. A request that does not name them finds them all open,
+    # like the one attaching an uploaded file.
     def open_cards
       return @open_cards if defined?(@open_cards)
 
-      @open_cards = if TypesDeChampEditor::EditorComponent.collapsed?(draft)
-        stable_ids = request.headers[OPEN_CARDS_HEADER]&.split(',')&.filter_map { Integer(it, exception: false) }
-        TypesDeChampEditor::OpenCards.new(stable_ids)
+      header = request.headers[OPEN_CARDS_HEADER]
+      @open_cards = if header
+        TypesDeChampEditor::OpenCards.new(header.split(',').filter_map { Integer(it, exception: false) })
+      elsif TypesDeChampEditor::EditorComponent.collapsed?(draft)
+        TypesDeChampEditor::OpenCards.all
       end
     end
 
